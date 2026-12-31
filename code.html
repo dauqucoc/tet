@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chúc Mừng Năm Mới 2027 - Đếm Ngược & Pháo Hoa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-card: rgba(13, 18, 32, 0.56);
+      --bg-box: rgba(20, 26, 46, 0.62);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --text-main: #f3f4f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050811;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    canvas#scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* ================= THANH ĐIỀU KHIỂN TRÊN ================= */
+    .top-bar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .top-bar.ui-hidden {
+      opacity: 0;
+      transform: translateY(-16px);
+      pointer-events: none;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(13, 18, 32, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: #dbe3f4;
+      font-size: clamp(12px, 1.5vw, 13px);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.active {
+      background: rgba(245, 225, 156, 0.18);
+      border-color: rgba(245, 225, 156, 0.48);
+      color: #f8e7af;
+    }
+
+    /* Sóng nhạc mini */
+    .viz-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+      margin-left: 2px;
+    }
+
+    .viz-bars span {
+      width: 2.5px;
+      height: 3px;
+      background: #f5e19c;
+      border-radius: 2px;
+      transition: height 0.1s ease;
+    }
+
+    .viz-bars.playing span:nth-child(1) { animation: eq 0.55s infinite alternate; }
+    .viz-bars.playing span:nth-child(2) { animation: eq 0.4s 0.15s infinite alternate; }
+    .viz-bars.playing span:nth-child(3) { animation: eq 0.65s 0.05s infinite alternate; }
+    .viz-bars.playing span:nth-child(4) { animation: eq 0.48s 0.25s infinite alternate; }
+
+    @keyframes eq {
+      from { height: 3px; }
+      to { height: 12px; }
+    }
+
+    /* Nút hiện lại UI khi đang ẩn */
+    .restore-ui-btn {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.9);
+      transition: all 0.25s ease;
+    }
+
+    .restore-ui-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    /* ================= THIỆP CHÚC MỪNG TRUNG TÂM ================= */
+    .card-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 16px 76px;
+      pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-wrapper.hidden {
+      opacity: 0;
+      transform: scale(0.94) translateY(8px);
+      pointer-events: none;
+    }
+
+    .greeting-card {
+      position: relative;
+      width: 100%;
+      max-width: min(640px, 92vw);
+      background: var(--bg-card);
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      border: 1px solid var(--border-subtle);
+      border-radius: clamp(20px, 3vw, 26px);
+      padding: clamp(28px, 4.5vh, 42px) clamp(20px, 4vw, 40px);
+      text-align: center;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      pointer-events: auto;
+    }
+
+    .card-wrapper.hidden .greeting-card {
+      pointer-events: none;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: clamp(14px, 2.2vh, 20px);
+      right: clamp(14px, 2.2vw, 20px);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #b7c1d6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      transform: rotate(90deg);
+    }
+
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(245, 225, 156, 0.09);
+      border: 1px solid rgba(245, 225, 156, 0.28);
+      color: #f4df9b;
+      font-size: clamp(11.5px, 1.6vw, 13.5px);
+      font-weight: 500;
+      margin-bottom: clamp(14px, 2.5vh, 20px);
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(32px, 5.8vw, 54px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.4px;
+      background: linear-gradient(90deg, #f3e49c 0%, #f6dfaa 42%, #f6c7d9 74%, #c6dcff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .hero-subtitle {
+      font-size: clamp(10px, 1.6vw, 13px);
+      font-weight: 600;
+      letter-spacing: clamp(2px, 0.4vw, 4px);
+      text-transform: uppercase;
+      color: #aeb8cf;
+      margin-bottom: clamp(18px, 3vh, 28px);
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(8px, 1.8vw, 14px);
+      max-width: 460px;
+      margin: 0 auto 14px;
+    }
+
+    .time-box {
+      background: var(--bg-box);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px;
+      padding: clamp(12px, 2vh, 17px) 6px clamp(10px, 1.6vh, 14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time-num {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(24px, 4.2vw, 35px);
+      font-weight: 700;
+      line-height: 1.05;
+      color: #f3e19e;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 5px;
+    }
+
+    .time-box.seconds .time-num {
+      color: #f5bfd4;
+    }
+
+    .time-label {
+      font-size: clamp(9.5px, 1.3vw, 11px);
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      color: #8b96b0;
+      text-transform: uppercase;
+    }
+
+    .countdown-note {
+      font-size: clamp(11px, 1.5vw, 12.5px);
+      color: #939eb8;
+      margin-bottom: clamp(16px, 2.8vh, 26px);
+    }
+
+    .wish-quote {
+      font-style: italic;
+      font-size: clamp(13px, 2vw, 16px);
+      line-height: 1.68;
+      color: #edf1fa;
+      max-width: 520px;
+      margin: 0 auto;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .touch-hint {
+      position: fixed;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.65);
+      background: rgba(13, 18, 32, 0.45);
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.6s ease;
+    }
+
+    .touch-hint.fade-out {
+      opacity: 0;
+    }
+
+    /* ================= THANH CHỌN HÌNH DÁNG PHÁO HOA CẠNH DƯỚI ================= */
+    .bottom-dock {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(11, 16, 29, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .bottom-dock.ui-hidden {
+      opacity: 0;
+      transform: translate(-50%, 20px);
+      pointer-events: none;
+    }
+
+    .bottom-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .shape-btn {
+      scroll-snap-align: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #d3dcef;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .shape-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .shape-btn:active {
+      transform: scale(0.95);
+    }
+
+    .shape-btn.active {
+      background: rgba(245, 225, 156, 0.22);
+      border-color: rgba(245, 225, 156, 0.5);
+      color: #f8e7af;
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .card-wrapper { padding: 46px 12px 54px; }
+      .greeting-card { padding: 14px 20px; max-width: 540px; }
+      .top-pill, .countdown-note { display: none; }
+      .hero-title { font-size: 24px; margin-bottom: 4px; }
+      .hero-subtitle { font-size: 10px; margin-bottom: 10px; }
+      .countdown-grid { margin-bottom: 10px; gap: 8px; }
+      .time-box { padding: 7px 4px; }
+      .time-num { font-size: 20px; margin-bottom: 2px; }
+      .wish-quote { font-size: 11.5px; line-height: 1.45; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Thanh công cụ phía trên -->
+  <div class="top-bar" id="topBar">
+    <div class="top-group">
+      <button class="pill-btn active" id="toggleCardBtn">💌 Thiệp</button>
+      <button class="pill-btn active" id="autoFireBtn">✨ Tự động</button>
+      <button class="pill-btn" id="salvoBtn">🎆 Đại tiệc</button>
+      <button class="pill-btn active" id="sfxBtn">💥 Tiếng pháo</button>
+    </div>
+
+    <div class="top-group">
+      <button class="pill-btn" id="musicBtn">
+        <span>🎵 Tết Remix</span>
+        <span class="viz-bars" id="vizBars">
+          <span></span><span></span><span></span><span></span>
+        </span>
+      </button>
+      <label class="pill-btn" for="mp3Input">📂 Chọn MP3</label>
+      <input type="file" id="mp3Input" accept="audio/*" hidden />
+      <button class="pill-btn" id="hideUiBtn">👁️ Ẩn UI</button>
+    </div>
+  </div>
+
+  <!-- Nút hiện lại giao diện khi đang ẩn -->
+  <button class="pill-btn restore-ui-btn" id="showUiBtn">👁️ Hiện UI</button>
+
+  <!-- Thiệp chúc mừng trung tâm -->
+  <div class="card-wrapper" id="cardWrapper">
+    <div class="greeting-card">
+      <button class="close-btn" id="closeCardBtn" title="Ẩn thiệp để ngắm pháo hoa" aria-label="Đóng thiệp">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <div class="top-pill">
+        <span>✨</span>
+        <span>Gửi đến bạn một đêm giao thừa thật bình yên</span>
+      </div>
+
+      <h1 class="hero-title">Happy New Year 2027</h1>
+      <div class="hero-subtitle">CHÚC MỪNG NĂM MỚI &bull; BÌNH AN &amp; RỰC RỠ</div>
+
+      <div class="countdown-grid">
+        <div class="time-box">
+          <div class="time-num" id="cdDays">00</div>
+          <div class="time-label">NGÀY</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdHours">00</div>
+          <div class="time-label">GIỜ</div>
+        </div>
+        <div class="time-box">
+          <div class="time-num" id="cdMinutes">00</div>
+          <div class="time-label">PHÚT</div>
+        </div>
+        <div class="time-box seconds">
+          <div class="time-num" id="cdSeconds">00</div>
+          <div class="time-label">GIÂY</div>
+        </div>
+      </div>
+
+      <div class="countdown-note">Đếm ngược tới khoảnh khắc 00:00:00 &bull; 01/01/2027</div>
+
+      <p class="wish-quote">
+        “Khép lại những bộn bề và vội vã của năm 2026, mong bạn bước sang năm 2027 với một trái tim thật nhẹ nhõm, những giấc mơ luôn rực sáng như pháo hoa đêm nay, và mỗi ngày trôi qua đều bình an, trọn vẹn.”
+      </p>
+    </div>
+  </div>
+
+  <div class="touch-hint" id="touchHint">👆 Chạm hoặc vuốt trên bầu trời & mặt nước để bắn pháo hoa</div>
+
+  <!-- Thanh chọn 8 hình dáng pháo hoa cố định cạnh dưới -->
+  <div class="bottom-dock" id="bottomDock">
+    <button class="shape-btn active" data-shape="random">✨ Ngẫu nhiên</button>
+    <button class="shape-btn" data-shape="heart">❤️ Trái tim</button>
+    <button class="shape-btn" data-shape="star">⭐ Ngôi sao</button>
+    <button class="shape-btn" data-shape="sunflower">🌻 Hướng dương</button>
+    <button class="shape-btn" data-shape="clover">🍀 Cỏ 4 lá</button>
+    <button class="shape-btn" data-shape="crown">👑 Vương miện</button>
+    <button class="shape-btn" data-shape="carrot">🥕 Củ cà rốt</button>
+    <button class="shape-btn" data-shape="sakura">🌸 Hoa đào</button>
+    <button class="shape-btn" data-shape="willow">✨ Liễu vàng</button>
+  </div>
+
+  <script>
+    // ================= 1. ĐỒNG HỒ ĐẾM NGƯỢC TỚI 01/01/2027 =================
+    const TARGET_TIME = new Date('2027-01-01T00:00:00+07:00').getTime();
+    const elDays = document.getElementById('cdDays');
+    const elHours = document.getElementById('cdHours');
+    const elMinutes = document.getElementById('cdMinutes');
+    const elSeconds = document.getElementById('cdSeconds');
+    let celebrated = false;
+
+    function pad2(n) {
+      return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    }
+
+    function updateCountdown() {
+      const diff = TARGET_TIME - Date.now();
+      if (diff <= 0) {
+        elDays.textContent = '00';
+        elHours.textContent = '00';
+        elMinutes.textContent = '00';
+        elSeconds.textContent = '00';
+        if (!celebrated) {
+          celebrated = true;
+          triggerGrandSalvo();
+        }
+        return;
+      }
+      elDays.textContent = pad2(Math.floor(diff / 86400000));
+      elHours.textContent = pad2(Math.floor((diff % 86400000) / 3600000));
+      elMinutes.textContent = pad2(Math.floor((diff % 3600000) / 60000));
+      elSeconds.textContent = pad2(Math.floor((diff % 60000) / 1000));
+    }
+
+    setInterval(updateCountdown, 250);
+    updateCountdown();
+
+    // ================= 2. ĐIỀU KHIỂN GIAO DIỆN & THIỆP =================
+    const cardWrapper = document.getElementById('cardWrapper');
+    const closeCardBtn = document.getElementById('closeCardBtn');
+    const toggleCardBtn = document.getElementById('toggleCardBtn');
+    const topBar = document.getElementById('topBar');
+    const bottomDock = document.getElementById('bottomDock');
+    const hideUiBtn = document.getElementById('hideUiBtn');
+    const showUiBtn = document.getElementById('showUiBtn');
+    const autoFireBtn = document.getElementById('autoFireBtn');
+    const salvoBtn = document.getElementById('salvoBtn');
+    const sfxBtn = document.getElementById('sfxBtn');
+    const touchHint = document.getElementById('touchHint');
+
+    let isCardOpen = true;
+    let isAutoFire = true;
+    let isSfxEnabled = true;
+
+    function setCardOpen(open) {
+      isCardOpen = open;
+      cardWrapper.classList.toggle('hidden', !open);
+      toggleCardBtn.classList.toggle('active', open);
+    }
+
+    closeCardBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCardOpen(false);
+    });
+
+    toggleCardBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCardOpen(!isCardOpen);
+    });
+
+    hideUiBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      topBar.classList.add('ui-hidden');
+      bottomDock.classList.add('ui-hidden');
+      cardWrapper.classList.add('hidden');
+      showUiBtn.classList.add('visible');
+    });
+
+    showUiBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      topBar.classList.remove('ui-hidden');
+      bottomDock.classList.remove('ui-hidden');
+      if (isCardOpen) cardWrapper.classList.remove('hidden');
+      showUiBtn.classList.remove('visible');
+    });
+
+    autoFireBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isAutoFire = !isAutoFire;
+      autoFireBtn.classList.toggle('active', isAutoFire);
+    });
+
+    sfxBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      initAudio();
+      isSfxEnabled = !isSfxEnabled;
+      sfxBtn.classList.toggle('active', isSfxEnabled);
+      sfxBtn.textContent = isSfxEnabled ? '💥 Tiếng pháo' : '🔇 Tắt pháo';
+    });
+
+    function triggerGrandSalvo() {
+      const count = 8;
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const rx = width * (0.12 + (i / (count - 1)) * 0.76);
+          const ry = height * (0.16 + (i % 3) * 0.08);
+          launchRocket(rx, selectedShape, ry);
+        }, i * 180);
+      }
+    }
+
+    salvoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      initAudio();
+      triggerGrandSalvo();
+    });
+
+    // ================= 3. ÂM THANH PHÁO HOA SỐNG ĐỘNG & NHẠC NỀN =================
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let isMusicPlaying = false;
+    let hasCustomTrack = false;
+
+    let bgAudio = new Audio('nhac-tet-remix.mp3');
+    bgAudio.loop = true;
+    bgAudio.volume = 0.72;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // Tạo sẵn bộ đệm nhiễu trắng 2 giây để giả lập tiếng nổ & tiếng lách tách mượt mà
+        const sampleRate = audioCtx.sampleRate;
+        noiseBuffer = audioCtx.createBuffer(1, sampleRate * 2, sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Tiếng rít vút lên khi phóng pháo
+    function playLaunchWhoosh() {
+      if (!isSfxEnabled) return;
+      initAudio();
+      if (audioCtx.state !== 'running') return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      const baseFreq = 260 + Math.random() * 120;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.4, now + 0.35);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.035, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    }
+
+    // Tiếng nổ pháo hoa 3 lớp: Nổ trầm "BÙM" + Xé gió + Lách tách tàn lửa
+    function playFireworkExplosion(shape = 'random', panX = 0) {
+      if (!isSfxEnabled) return;
+      initAudio();
+      if (audioCtx.state !== 'running' || !noiseBuffer) return;
+
+      const now = audioCtx.currentTime;
+      const isBig = (shape === 'willow' || shape === 'crown' || shape === 'sunflower');
+
+      // Hiệu ứng âm thanh nổi trái/phải theo vị trí nổ trên màn hình
+      const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+      if (panner) {
+        panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, panX)), now);
+        panner.connect(audioCtx.destination);
+      }
+      const dest = panner || audioCtx.destination;
+
+      // Lớp 1: Tiếng nổ trầm uy lực (Sub-bass Boom)
+      const subOsc = audioCtx.createOscillator();
+      const subGain = audioCtx.createGain();
+      subOsc.type = 'sine';
+      const startPitch = (isBig ? 115 : 140) + Math.random() * 25;
+      subOsc.frequency.setValueAtTime(startPitch, now);
+      subOsc.frequency.exponentialRampToValueAtTime(26, now + (isBig ? 0.55 : 0.38));
+
+      subGain.gain.setValueAtTime(isBig ? 0.42 : 0.3, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + (isBig ? 0.6 : 0.42));
+
+      subOsc.connect(subGain);
+      subGain.connect(dest);
+      subOsc.start(now);
+      subOsc.stop(now + 0.65);
+
+      // Lớp 2: Tiếng nổ vang dội (Filtered Noise Blast)
+      const blast = audioCtx.createBufferSource();
+      blast.buffer = noiseBuffer;
+      const blastFilter = audioCtx.createBiquadFilter();
+      blastFilter.type = 'lowpass';
+      blastFilter.frequency.setValueAtTime(isBig ? 950 : 1200, now);
+      blastFilter.frequency.exponentialRampToValueAtTime(110, now + (isBig ? 0.85 : 0.6));
+
+      const blastGain = audioCtx.createGain();
+      blastGain.gain.setValueAtTime(isBig ? 0.36 : 0.25, now);
+      blastGain.gain.exponentialRampToValueAtTime(0.001, now + (isBig ? 0.9 : 0.65));
+
+      blast.connect(blastFilter);
+      blastFilter.connect(blastGain);
+      blastGain.connect(dest);
+      blast.start(now, Math.random() * 0.5, 1.0);
+
+      // Lớp 3: Tiếng tàn lửa nổ lách tách (Crackle / Sparkles)
+      const crackleCount = isBig ? 7 : 4;
+      for (let i = 0; i < crackleCount; i++) {
+        const delay = 0.16 + Math.random() * 0.48;
+        const pop = audioCtx.createBufferSource();
+        pop.buffer = noiseBuffer;
+
+        const popFilter = audioCtx.createBiquadFilter();
+        popFilter.type = 'bandpass';
+        popFilter.frequency.setValueAtTime(2200 + Math.random() * 2400, now + delay);
+        popFilter.Q.setValueAtTime(3.5, now + delay);
+
+        const popGain = audioCtx.createGain();
+        popGain.gain.setValueAtTime(0.001, now + delay);
+        popGain.gain.linearRampToValueAtTime(0.11 + Math.random() * 0.08, now + delay + 0.008);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.055);
+
+        pop.connect(popFilter);
+        popFilter.connect(popGain);
+        popGain.connect(dest);
+        pop.start(now + delay, Math.random() * 1.2, 0.07);
+      }
+    }
+
+    const musicBtn = document.getElementById('musicBtn');
+    const vizBars = document.getElementById('vizBars');
+    const mp3Input = document.getElementById('mp3Input');
+
+    function startMusic() {
+      initAudio();
+      if (isMusicPlaying) return;
+      bgAudio.play().then(() => {
+        isMusicPlaying = true;
+        musicBtn.classList.add('active');
+        vizBars.classList.add('playing');
+        musicBtn.querySelector('span').textContent = hasCustomTrack ? '🔊 Đang phát MP3' : '🔊 Tết Remix';
+      }).catch(() => {});
+    }
+
+    function stopMusic() {
+      isMusicPlaying = false;
+      bgAudio.pause();
+      musicBtn.classList.remove('active');
+      vizBars.classList.remove('playing');
+      musicBtn.querySelector('span').textContent = hasCustomTrack ? '🎵 Phát MP3' : '🎵 Tết Remix';
+    }
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isMusicPlaying) stopMusic();
+      else startMusic();
+    });
+
+    mp3Input.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      stopMusic();
+      if (hasCustomTrack && bgAudio.src) URL.revokeObjectURL(bgAudio.src);
+      bgAudio = new Audio(URL.createObjectURL(file));
+      bgAudio.loop = true;
+      bgAudio.volume = 0.72;
+      hasCustomTrack = true;
+      startMusic();
+    });
+
+    function autoUnlockAudio() {
+      initAudio();
+      if (!isMusicPlaying) startMusic();
+      window.removeEventListener('pointerdown', autoUnlockAudio);
+    }
+    window.addEventListener('load', startMusic);
+    window.addEventListener('pointerdown', autoUnlockAudio);
+
+    // ================= 4. CANVAS TƯƠNG TÁC TRỰC TIẾP (CHẠM, VUỐT, GỢN SÓNG) =================
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    let selectedShape = 'random';
+
+    const stars = [];
+    const rockets = [];
+    const particles = [];
+    const touchTrails = [];
+    const waterRipples = [];
+
+    const PALETTES = [
+      ['#f7e39c', '#f4c67a', '#ffffff'],
+      ['#f7c5d8', '#ff8fb8', '#ffe4ef'],
+      ['#c6dcff', '#7fb3ff', '#ffffff'],
+      ['#ffd27d', '#ff9466', '#fff2cc'],
+      ['#b5f5d1', '#69db9c', '#e6fff2'],
+      ['#ff9e44', '#ff6b35', '#7bed9f']
+    ];
+
+    function initStars() {
+      stars.length = 0;
+      const count = Math.min(160, Math.floor((width * height) / 8000));
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.72,
+          r: Math.random() * 1.4 + 0.3,
+          a: Math.random() * 0.7 + 0.2,
+          s: Math.random() * 0.02 + 0.005
+        });
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initStars();
+    });
+
+    initStars();
+
+    document.querySelectorAll('.shape-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        initAudio();
+        document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedShape = btn.dataset.shape;
+        launchRocket(width * (0.28 + Math.random() * 0.44), selectedShape, height * 0.28);
+      });
+    });
+
+    let isPointerDown = false;
+    let lastSwipeFire = 0;
+    let hintDismissed = false;
+
+    function handleScreenInteract(clientX, clientY, isDrag) {
+      initAudio();
+      if (!hintDismissed) {
+        hintDismissed = true;
+        touchHint.classList.add('fade-out');
+      }
+
+      const horizonY = height * 0.78;
+
+      for (let i = 0; i < (isDrag ? 3 : 7); i++) {
+        touchTrails.push({
+          x: clientX + (Math.random() - 0.5) * 10,
+          y: clientY + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4 - 0.3,
+          size: Math.random() * 2.4 + 1,
+          alpha: 0.95,
+          color: i % 2 === 0 ? '#f7e39c' : '#f7c5d8'
+        });
+      }
+
+      if (clientY >= horizonY) {
+        waterRipples.push({
+          x: clientX,
+          y: clientY,
+          rx: 6,
+          ry: 2,
+          alpha: 0.85
+        });
+        const now = performance.now();
+        if (!isDrag || now - lastSwipeFire > 220) {
+          lastSwipeFire = now;
+          launchRocket(clientX, selectedShape, height * (0.18 + Math.random() * 0.28));
+        }
+        return;
+      }
+
+      const now = performance.now();
+      if (!isDrag || now - lastSwipeFire > 180) {
+        if (isDrag) lastSwipeFire = now;
+        const shapes = ['heart', 'star', 'sunflower', 'clover', 'crown', 'carrot', 'sakura', 'willow'];
+        const shape = selectedShape === 'random'
+          ? shapes[Math.floor(Math.random() * shapes.length)]
+          : selectedShape;
+        const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+        explodeFirework(clientX, clientY, shape, palette);
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isPointerDown = true;
+      handleScreenInteract(e.clientX, e.clientY, false);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isPointerDown) return;
+      handleScreenInteract(e.clientX, e.clientY, true);
+    });
+
+    window.addEventListener('pointerup', () => { isPointerDown = false; });
+    window.addEventListener('pointercancel', () => { isPointerDown = false; });
+
+    function launchRocket(targetX, forcedShape, targetY) {
+      playLaunchWhoosh();
+      const shapes = ['heart', 'star', 'sunflower', 'clover', 'crown', 'carrot', 'sakura', 'willow'];
+      const shape = (forcedShape && forcedShape !== 'random')
+        ? forcedShape
+        : shapes[Math.floor(Math.random() * shapes.length)];
+
+      const tx = targetX ?? (width * (0.14 + Math.random() * 0.72));
+      const ty = targetY ?? (height * (0.14 + Math.random() * 0.34));
+      const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+
+      rockets.push({
+        x: tx + (Math.random() - 0.5) * 50,
+        y: height * 0.8,
+        tx,
+        ty,
+        vy: -11.5 - Math.random() * 2.5,
+        color: palette[0],
+        palette,
+        shape
+      });
+    }
+
+    function explodeFirework(x, y, shape, palette) {
+      const panX = (x / width) * 2 - 1;
+      playFireworkExplosion(shape, panX);
+      const count = shape === 'willow' ? 110 : 88;
+
+      for (let i = 0; i < count; i++) {
+        const t = (i / count) * Math.PI * 2;
+        let vx = 0, vy = 0;
+        const speed = 2.6 + Math.random() * 2.1;
+
+        if (shape === 'heart') {
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          vx = hx * 0.24;
+          vy = hy * 0.24;
+        } else if (shape === 'star') {
+          const r = (i % 2 === 0) ? 4.5 : 1.9;
+          vx = Math.cos(t) * r;
+          vy = Math.sin(t) * r;
+        } else if (shape === 'sunflower' || shape === 'sakura') {
+          const petals = shape === 'sunflower' ? 10 : 5;
+          const r = 2.4 + Math.abs(Math.cos((petals * t) / 2)) * 2.4;
+          vx = Math.cos(t) * r;
+          vy = Math.sin(t) * r;
+        } else if (shape === 'clover') {
+          const r = 2.2 + Math.abs(Math.sin(2 * t)) * 2.5;
+          vx = Math.cos(t) * r;
+          vy = Math.sin(t) * r;
+        } else if (shape === 'crown') {
+          const cx = (i / count - 0.5) * 8;
+          const cy = (i % 4 === 0) ? -3.8 : -1.2;
+          vx = cx * 0.9;
+          vy = cy;
+        } else if (shape === 'carrot') {
+          if (i < count * 0.72) {
+            const u = i / (count * 0.72);
+            const w = (1 - u) * 2.2;
+            vx = (Math.random() - 0.5) * w * 2;
+            vy = -2.2 + u * 5.2;
+          } else {
+            const leafAng = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+            const lr = 2.2 + Math.random() * 1.6;
+            vx = Math.cos(leafAng) * lr;
+            vy = -2.2 + Math.sin(leafAng) * lr;
+          }
+        } else {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.sqrt(Math.random()) * speed * 1.3;
+          vx = Math.cos(ang) * rad;
+          vy = Math.sin(ang) * rad;
+        }
+
+        const pColor = shape === 'carrot'
+          ? (i < count * 0.72 ? '#ff8c3b' : '#4cd137')
+          : palette[i % palette.length];
+
+        particles.push({
+          x,
+          y,
+          vx: vx + (Math.random() - 0.5) * 0.32,
+          vy: vy + (Math.random() - 0.5) * 0.32,
+          alpha: 1,
+          decay: shape === 'willow' ? (0.008 + Math.random() * 0.006) : (0.013 + Math.random() * 0.01),
+          gravity: shape === 'willow' ? 0.045 : 0.032,
+          drag: 0.965,
+          size: Math.random() * 2 + 1.2,
+          color: pColor
+        });
+      }
+    }
+
+    function drawBackground() {
+      const horizonY = height * 0.78;
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#050811');
+      skyGrad.addColorStop(0.55, '#0a1022');
+      skyGrad.addColorStop(1, '#121b33');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, horizonY);
+
+      for (const s of stars) {
+        s.a += s.s;
+        if (s.a > 0.9 || s.a < 0.15) s.s *= -1;
+        ctx.fillStyle = `rgba(235, 240, 255, ${s.a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const moonX = width * 0.87;
+      const moonY = height * 0.13;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, 4, moonX, moonY, 55);
+      moonGlow.addColorStop(0, 'rgba(255, 244, 196, 0.32)');
+      moonGlow.addColorStop(1, 'rgba(255, 244, 196, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#070b18';
+      ctx.beginPath();
+      ctx.arc(moonX - 5, moonY - 3, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#070b17';
+      const stepW = 46;
+      for (let x = 0; x < width + stepW; x += stepW) {
+        const bh = 20 + ((x * 37) % 46);
+        ctx.fillRect(x, horizonY - bh, stepW - 4, bh);
+      }
+
+      const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+      waterGrad.addColorStop(0, '#091021');
+      waterGrad.addColorStop(1, '#03050c');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      ctx.fillStyle = 'rgba(245, 225, 156, 0.14)';
+      ctx.fillRect(0, horizonY, width, 1.5);
+    }
+
+    let lastAutoLaunch = 0;
+    function loop(now) {
+      drawBackground();
+      const horizonY = height * 0.78;
+
+      if (isAutoFire && now - lastAutoLaunch > 1250) {
+        lastAutoLaunch = now;
+        launchRocket(null, selectedShape);
+      }
+
+      for (let i = waterRipples.length - 1; i >= 0; i--) {
+        const wp = waterRipples[i];
+        wp.rx += 1.4;
+        wp.ry += 0.45;
+        wp.alpha -= 0.022;
+        if (wp.alpha <= 0) {
+          waterRipples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(247, 227, 156, ${wp.alpha.toFixed(2)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(wp.x, wp.y, wp.rx, wp.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let i = touchTrails.length - 1; i >= 0; i--) {
+        const tr = touchTrails[i];
+        tr.x += tr.vx;
+        tr.y += tr.vy;
+        tr.alpha -= 0.035;
+        if (tr.alpha <= 0) {
+          touchTrails.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = tr.alpha;
+        ctx.fillStyle = tr.color;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, tr.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += (r.tx - r.x) * 0.04;
+        r.y += r.vy;
+        r.vy *= 0.975;
+
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (r.y <= r.ty || r.vy > -1.4) {
+          explodeFirework(r.x, r.y, r.shape, r.palette);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vx *= p.drag;
+        p.vy *= p.drag;
+        p.vy += p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.y < horizonY) {
+          const refY = horizonY + (horizonY - p.y) * 0.42;
+          if (refY < height) {
+            ctx.globalAlpha = p.alpha * 0.32;
+            ctx.beginPath();
+            ctx.ellipse(p.x + Math.sin(refY * 0.12) * 3, refY, p.size * 2.1, p.size * 0.65, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
